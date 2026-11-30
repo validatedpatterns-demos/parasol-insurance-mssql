@@ -17,6 +17,69 @@ To deploy the app on bare VMs instead of OpenShift, use the Ansible collection
 runs this image as a podman quadlet on RHEL and deploys SQL Server 2022 on
 Windows Server via Chocolatey.
 
+## Testing on a local laptop with Podman
+
+These steps run the app and SQL Server as local Podman containers.
+
+1. Build the application and local test image:
+
+   ```bash
+   ./mvnw clean package -DskipTests
+   podman build --platform linux/amd64 \
+     -t quay.io/validatedpatterns/parasol-mssql:local-test \
+     -f Containerfile .
+   ```
+
+2. Start SQL Server 2022 and create the `parasol` database:
+
+   ```bash
+   podman run -d --name parasol-mssql --restart=always \
+     -e ACCEPT_EULA=Y \
+     -e MSSQL_SA_PASSWORD='P@rasol-2026-Sql' \
+     -p 1433:1433 \
+     mcr.microsoft.com/mssql/server:2022-latest
+
+   podman exec parasol-mssql \
+     /opt/mssql-tools18/bin/sqlcmd \
+     -S localhost -U sa -P 'P@rasol-2026-Sql' -C \
+     -Q "IF DB_ID('parasol') IS NULL CREATE DATABASE parasol"
+   ```
+
+3. Start the app against the local database:
+
+   ```bash
+   podman run -d --name parasol-app --restart=always \
+     -p 8080:8080 \
+     -e MSSQL_HOST=host.containers.internal \
+     -e MSSQL_USER=sa \
+     -e MSSQL_PASSWORD='P@rasol-2026-Sql' \
+     -e MSSQL_DATABASE=parasol \
+     quay.io/validatedpatterns/parasol-mssql:local-test
+   ```
+
+4. Verify the app:
+
+   ```bash
+   curl -fsS http://localhost:8080/q/health/ready
+   curl -fsS http://localhost:8080/api/claims
+   ```
+
+   Open `http://localhost:8080/` in a browser.
+
+5. The first app startup creates and seeds the schema. To preserve that data
+   across later app restarts, add the following environment variables:
+
+   ```bash
+   -e QUARKUS_HIBERNATE_ORM_DATABASE_GENERATION=none
+   -e QUARKUS_HIBERNATE_ORM_SQL_LOAD_SCRIPT=no-file
+   ```
+
+6. Clean up the local test containers:
+
+   ```bash
+   podman rm -f parasol-app parasol-mssql
+   ```
+
 
 # Using Ollama
 
