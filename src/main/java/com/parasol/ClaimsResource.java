@@ -55,6 +55,7 @@ public class ClaimsResource {
         }
 
         Claim claim = new Claim();
+        claim.claimNumber = request.claimNumber();
         copyRequestToClaim(request, claim);
         claim.persist();
 

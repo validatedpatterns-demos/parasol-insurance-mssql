@@ -21,6 +21,7 @@
                     <option value="Multiple vehicle">Multiple vehicle</option>
                     <option value="Single vehicle">Single vehicle</option>
                     <option value="Property damage">Property damage</option>
+                    <option value="Water damage">Water damage</option>
                     <option value="Liability">Liability</option>
                 </select>
                 <select class="filter-select" id="filter-status">
@@ -47,6 +48,12 @@
             <tbody id="claims-body"></tbody>
         </table>
 
+        <div class="pagination-controls" id="pagination-controls">
+            <button type="button" class="btn-secondary" id="previous-page">Previous</button>
+            <span class="pagination-info" id="pagination-info"></span>
+            <button type="button" class="btn-secondary" id="next-page">Next</button>
+        </div>
+
         <div class="modal-overlay" id="claim-form-modal" hidden>
             <div class="modal" role="dialog" aria-modal="true" aria-labelledby="claim-form-title">
                 <div class="modal-header">
@@ -63,6 +70,7 @@
                                 <option value="Multiple vehicle">Multiple vehicle</option>
                                 <option value="Single vehicle">Single vehicle</option>
                                 <option value="Property damage">Property damage</option>
+                                <option value="Water damage">Water damage</option>
                                 <option value="Liability">Liability</option>
                             </select>
                         </label>
@@ -120,6 +128,8 @@
         initLayout('claims');
 
         let allClaims = [];
+        const pageSize = 50;
+        let currentPage = 1;
 
         function getStatusClass(status) {
             return status.toLowerCase().replace(/\s+/g, '-');
@@ -127,7 +137,12 @@
 
         function renderClaims(claims) {
             const tbody = document.getElementById('claims-body');
-            tbody.innerHTML = claims.map(c => `
+            const totalPages = Math.max(1, Math.ceil(claims.length / pageSize));
+            currentPage = Math.min(currentPage, totalPages);
+            const startIndex = (currentPage - 1) * pageSize;
+            const pageClaims = claims.slice(startIndex, startIndex + pageSize);
+
+            tbody.innerHTML = pageClaims.map(c => `
                 <tr>
                     <td><a href="/claim-detail.html?id=${c.claimNumber}" class="claim-link">${c.claimNumber}</a></td>
                     <td>${c.category}</td>
@@ -136,9 +151,14 @@
                     <td><span class="status-badge ${getStatusClass(c.status)}">${c.status}</span></td>
                 </tr>
             `).join('');
+
+            document.getElementById('pagination-info').textContent =
+                `Page ${currentPage} of ${totalPages} (${claims.length} claims)`;
+            document.getElementById('previous-page').disabled = currentPage === 1;
+            document.getElementById('next-page').disabled = currentPage === totalPages;
         }
 
-        function filterClaims() {
+        function filterClaims(resetPage = true) {
             const search = document.getElementById('search-input').value.toLowerCase();
             const category = document.getElementById('filter-category').value;
             const status = document.getElementById('filter-status').value;
@@ -153,12 +173,22 @@
                 return matchesSearch && matchesCategory && matchesStatus;
             });
 
+            if (resetPage) {
+                currentPage = 1;
+            }
             renderClaims(filtered);
         }
 
-        document.getElementById('search-input').addEventListener('input', filterClaims);
-        document.getElementById('filter-category').addEventListener('change', filterClaims);
-        document.getElementById('filter-status').addEventListener('change', filterClaims);
+        function changePage(delta) {
+            currentPage += delta;
+            filterClaims(false);
+        }
+
+        document.getElementById('search-input').addEventListener('input', () => filterClaims());
+        document.getElementById('filter-category').addEventListener('change', () => filterClaims());
+        document.getElementById('filter-status').addEventListener('change', () => filterClaims());
+        document.getElementById('previous-page').addEventListener('click', () => changePage(-1));
+        document.getElementById('next-page').addEventListener('click', () => changePage(1));
 
         function loadClaims() {
             return fetch('/api/claims')
