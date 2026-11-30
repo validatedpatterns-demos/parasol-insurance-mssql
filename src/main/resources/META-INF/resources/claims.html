@@ -30,6 +30,7 @@
                     <option value="Processed">Processed</option>
                     <option value="Denied">Denied</option>
                 </select>
+                <button type="button" class="btn-primary" id="new-claim-button">New Claim</button>
             </div>
         </div>
 
@@ -45,6 +46,73 @@
             </thead>
             <tbody id="claims-body"></tbody>
         </table>
+
+        <div class="modal-overlay" id="claim-form-modal" hidden>
+            <div class="modal" role="dialog" aria-modal="true" aria-labelledby="claim-form-title">
+                <div class="modal-header">
+                    <h2 id="claim-form-title">Submit a claim</h2>
+                    <button type="button" class="modal-close" id="claim-form-close" aria-label="Close form">&times;</button>
+                </div>
+                <form id="claim-form">
+                    <div class="form-grid">
+                        <label>Claim number
+                            <input name="claimNumber" type="text" maxlength="255" required>
+                        </label>
+                        <label>Category
+                            <select name="category" required>
+                                <option value="Multiple vehicle">Multiple vehicle</option>
+                                <option value="Single vehicle">Single vehicle</option>
+                                <option value="Property damage">Property damage</option>
+                                <option value="Liability">Liability</option>
+                            </select>
+                        </label>
+                        <label>Client name
+                            <input name="clientName" type="text" maxlength="255" required>
+                        </label>
+                        <label>Client email
+                            <input name="clientEmail" type="email" maxlength="255">
+                        </label>
+                        <label>Client phone
+                            <input name="clientPhone" type="tel" maxlength="255">
+                        </label>
+                        <label>Policy number
+                            <input name="policyNumber" type="text" maxlength="255" required>
+                        </label>
+                        <label>Status
+                            <select name="status" required>
+                                <option value="New">New</option>
+                                <option value="In Process">In Process</option>
+                                <option value="Processed">Processed</option>
+                                <option value="Denied">Denied</option>
+                            </select>
+                        </label>
+                        <label>Adjuster
+                            <input name="adjuster" type="text" maxlength="255" value="Unassigned">
+                        </label>
+                        <label>Date and time of event
+                            <input name="dateOfEvent" type="text" maxlength="255" required>
+                        </label>
+                        <label>Estimated amount
+                            <input name="estimatedAmount" type="text" maxlength="255" placeholder="$0.00">
+                        </label>
+                        <label class="form-field-wide">Location of event
+                            <input name="locationOfEvent" type="text" maxlength="255" required>
+                        </label>
+                        <label class="form-field-wide">Image URLs
+                            <input name="images" type="text" placeholder="/img/example.jpg, /img/another.jpg">
+                        </label>
+                        <label class="form-field-wide">Summary
+                            <textarea name="summary" maxlength="4000" rows="5" required></textarea>
+                        </label>
+                    </div>
+                    <p class="form-message" id="claim-form-message" role="status"></p>
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="claim-cancel-button">Cancel</button>
+                        <button type="submit" class="btn-primary" id="claim-submit-button">Submit claim</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 
     <script src="/js/layout.js"></script>
@@ -92,12 +160,83 @@
         document.getElementById('filter-category').addEventListener('change', filterClaims);
         document.getElementById('filter-status').addEventListener('change', filterClaims);
 
-        fetch('/api/claims')
-            .then(r => r.json())
-            .then(claims => {
-                allClaims = claims;
-                renderClaims(claims);
-            });
+        function loadClaims() {
+            return fetch('/api/claims')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Unable to load claims');
+                    }
+                    return response.json();
+                })
+                .then(claims => {
+                    allClaims = claims;
+                    filterClaims();
+                });
+        }
+
+        const claimModal = document.getElementById('claim-form-modal');
+        const claimForm = document.getElementById('claim-form');
+        const claimMessage = document.getElementById('claim-form-message');
+        const submitButton = document.getElementById('claim-submit-button');
+
+        function openClaimModal() {
+            claimForm.reset();
+            claimMessage.textContent = '';
+            claimMessage.className = 'form-message';
+            claimModal.hidden = false;
+            claimForm.claimNumber.focus();
+        }
+
+        function closeClaimModal() {
+            claimModal.hidden = true;
+        }
+
+        function setFormMessage(message, isError) {
+            claimMessage.textContent = message;
+            claimMessage.className = isError ? 'form-message error' : 'form-message';
+        }
+
+        claimForm.addEventListener('submit', event => {
+            event.preventDefault();
+            const formData = new FormData(claimForm);
+            const images = formData.get('images')
+                .split(',')
+                .map(image => image.trim())
+                .filter(Boolean);
+            const claim = Object.fromEntries(formData.entries());
+            claim.images = images;
+
+            submitButton.disabled = true;
+            setFormMessage('Submitting claim...', false);
+
+            fetch('/api/claims', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(claim)
+            })
+                .then(response => {
+                    if (response.ok) {
+                        closeClaimModal();
+                        loadClaims().catch(error => console.error(error));
+                        return;
+                    }
+                    return response.text()
+                        .then(message => { throw new Error(message || 'Unable to submit claim'); });
+                })
+                .catch(error => setFormMessage(error.message, true))
+                .finally(() => submitButton.disabled = false);
+        });
+
+        document.getElementById('new-claim-button').addEventListener('click', openClaimModal);
+        document.getElementById('claim-form-close').addEventListener('click', closeClaimModal);
+        document.getElementById('claim-cancel-button').addEventListener('click', closeClaimModal);
+        claimModal.addEventListener('click', event => {
+            if (event.target === claimModal) {
+                closeClaimModal();
+            }
+        });
+
+        loadClaims().catch(error => console.error(error));
     </script>
 </body>
 </html>
