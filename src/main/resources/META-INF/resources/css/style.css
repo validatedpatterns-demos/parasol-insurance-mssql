@@ -239,6 +239,157 @@ a:hover { text-decoration: underline; }
     appearance: auto;
 }
 
+.btn-primary,
+.btn-secondary {
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: #0066cc;
+    border-color: #0066cc;
+    color: #fff;
+}
+
+.btn-primary:hover {
+    background: #0055aa;
+}
+
+.btn-primary:disabled {
+    background: #7ba8d5;
+    border-color: #7ba8d5;
+    cursor: not-allowed;
+}
+
+.btn-secondary {
+    background: #fff;
+    border-color: #ccc;
+    color: #333;
+}
+
+.btn-secondary:hover {
+    background: #f0f0f0;
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 24px;
+    background: rgba(0, 0, 0, 0.5);
+    overflow-y: auto;
+}
+
+.modal-overlay[hidden] {
+    display: none;
+}
+
+.modal {
+    width: min(820px, 100%);
+    background: #fff;
+    border-radius: 4px;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid #eee;
+}
+
+.modal-header h2 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a1a;
+}
+
+.modal-close {
+    border: none;
+    background: transparent;
+    color: #666;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.modal-close:hover {
+    color: #333;
+}
+
+#claim-form {
+    padding: 24px;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.form-grid label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+}
+
+.form-field-wide {
+    grid-column: 1 / -1;
+}
+
+.form-grid input,
+.form-grid select,
+.form-grid textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #333;
+    background: #fff;
+}
+
+.form-grid textarea {
+    resize: vertical;
+}
+
+.form-grid input:focus,
+.form-grid select:focus,
+.form-grid textarea:focus {
+    border-color: #0066cc;
+    outline: none;
+}
+
+.form-message {
+    min-height: 20px;
+    margin-top: 16px;
+    font-size: 13px;
+    color: #555;
+}
+
+.form-message.error {
+    color: #d1242f;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+}
+
 .claims-table {
     width: 100%;
     background: #fff;
@@ -284,6 +435,24 @@ a:hover { text-decoration: underline; }
 
 .claims-table tr:hover td {
     background: #f8f9fa;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.pagination-info {
+    font-size: 14px;
+    color: #555;
+}
+
+.pagination-controls .btn-secondary:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 .claim-link {
@@ -378,21 +547,6 @@ a:hover { text-decoration: underline; }
     width: 16px;
     height: 16px;
     fill: #0066cc;
-}
-
-.btn-edit {
-    padding: 6px 20px;
-    border: 1px solid #ccc;
-    border-radius: 4px;
-    background: #fff;
-    font-size: 14px;
-    cursor: pointer;
-    color: #333;
-    transition: background 0.15s;
-}
-
-.btn-edit:hover {
-    background: #f0f0f0;
 }
 
 /* Tabs */
@@ -823,4 +977,34 @@ a:hover { text-decoration: underline; }
 
 .info-icon:hover .info-tooltip {
     display: block;
+}
+
+@media (max-width: 720px) {
+    .table-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .search-box {
+        flex: 1;
+    }
+
+    .filter-group {
+        flex-wrap: wrap;
+        justify-content: space-between;
+    }
+
+    .filter-select,
+    .filter-group .btn-primary {
+        flex: 1;
+    }
+
+    .pagination-controls {
+        flex-wrap: wrap;
+        justify-content: center;
+    }
+
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
 }

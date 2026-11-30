@@ -10,7 +10,7 @@ import jakarta.persistence.Entity;
 @Entity
 public class Claim extends PanacheEntity {
 
-    @Column(name = "claim_number")
+    @Column(name = "claim_number", nullable = false, unique = true)
     public String claimNumber;
 
     private String category;

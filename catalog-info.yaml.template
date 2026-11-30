@@ -43,6 +43,10 @@ spec:
       /api/claims:
         get:
           summary: List all claims
+        post:
+          summary: Create a claim
       /api/claims/{claimNumber}:
         get:
           summary: Get a claim by number
+        put:
+          summary: Update a claim by number

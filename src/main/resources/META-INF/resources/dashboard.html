@@ -13,22 +13,22 @@
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-label">Open Claims</div>
-                <div class="stat-value">24</div>
-                <div class="stat-change up">+3 this week</div>
+                <div class="stat-value" id="open-claims-count">0</div>
+                <div class="stat-change">New and in process</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Processed This Month</div>
-                <div class="stat-value">18</div>
-                <div class="stat-change up">+12% vs last month</div>
+                <div class="stat-value" id="processed-this-month-count">0</div>
+                <div class="stat-change">Events in current month</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Pending Review</div>
-                <div class="stat-value">7</div>
-                <div class="stat-change down">2 overdue</div>
+                <div class="stat-value" id="pending-review-count">0</div>
+                <div class="stat-change">Claims awaiting assignment</div>
             </div>
             <div class="stat-card">
                 <div class="stat-label">Total Estimated Value</div>
-                <div class="stat-value">$412K</div>
+                <div class="stat-value" id="open-estimated-value">$0</div>
                 <div class="stat-change">Across all open claims</div>
             </div>
         </div>
@@ -78,11 +78,61 @@
     <script>
         initLayout('dashboard');
 
+        function parseEstimatedAmount(value) {
+            const amount = Number(String(value || '').replace(/[^0-9.]/g, ''));
+            return Number.isFinite(amount) ? amount : 0;
+        }
+
+        function parseEventDate(value) {
+            const match = String(value || '').match(/^([A-Za-z]+)\s+\d{1,2}(?:st|nd|rd|th)?,\s+(\d{4})/);
+            if (!match) {
+                return null;
+            }
+            const parsed = Date.parse(`${match[1]} 1, ${match[2]}`);
+            return Number.isNaN(parsed) ? null : new Date(parsed);
+        }
+
+        function formatCompactCurrency(amount) {
+            if (amount >= 1000000) {
+                return `$${(amount / 1000000).toFixed(amount >= 10000000 ? 0 : 1)}M`;
+            }
+            if (amount >= 1000) {
+                return `$${Math.round(amount / 1000)}K`;
+            }
+            return `$${Math.round(amount)}`;
+        }
+
+        function updateDashboardSummaries(claims) {
+            const now = new Date();
+            const openClaims = claims.filter(claim => claim.status === 'New' || claim.status === 'In Process');
+            const processedThisMonth = claims.filter(claim => {
+                if (claim.status !== 'Processed') {
+                    return false;
+                }
+                const eventDate = parseEventDate(claim.dateOfEvent);
+                return eventDate !== null &&
+                    eventDate.getMonth() === now.getMonth() &&
+                    eventDate.getFullYear() === now.getFullYear();
+            });
+            const pendingReview = claims.filter(claim => claim.status === 'New');
+            const openEstimatedValue = openClaims.reduce(
+                (total, claim) => total + parseEstimatedAmount(claim.estimatedAmount), 0);
+
+            document.getElementById('open-claims-count').textContent = openClaims.length;
+            document.getElementById('processed-this-month-count').textContent = processedThisMonth.length;
+            document.getElementById('pending-review-count').textContent = pendingReview.length;
+            document.getElementById('open-estimated-value').textContent = formatCompactCurrency(openEstimatedValue);
+        }
+
         fetch('/api/claims')
             .then(r => r.json())
             .then(claims => {
+                updateDashboardSummaries(claims);
                 const list = document.getElementById('recent-claims');
-                claims.slice(0, 5).forEach(c => {
+                claims
+                    .sort((a, b) => b.id - a.id)
+                    .slice(0, 5)
+                    .forEach(c => {
                     const statusClass = c.status.toLowerCase().replace(/\s+/g, '-');
                     list.innerHTML += `
                         <li>
